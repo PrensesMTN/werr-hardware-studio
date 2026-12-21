@@ -1,0 +1,45 @@
+cff-version: 1.2.0
+message: "Bu yazılım, Volkan Dağlı (@pCwOrM) ve ITouch Systems Araştırma Grubu tarafından geliştirilen WERR / Fractal Neural Synthesis mimarisine dayanmaktadır."
+type: software
+title: "WERR Hardware Studio"
+version: "0.5.1"
+abstract: "Evrensel görsel sensör, motor ve System-1 refleks donanım IDE web uygulaması — Built on Volkan Dagli's WERR / Procedural Boundary Dynamics architecture."
+repository-code: "https://github.com/PrensesMTN/werr-hardware-studio"
+url: "https://prensesmtn.github.io/werr-hardware-studio/"
+authors:
+  - family-names: "Metin"
+    given-names: "Prenses"
+    alias: "PrensesMTN"
+references:
+  - type: software
+    title: "WERR & ITouch Systems Open-Science Research Corpus"
+    authors:
+      - family-names: "Dagli"
+        given-names: "Volkan"
+        orcid: "https://orcid.org/0009-0000-1587-8703"
+      - family-names: "Dagli"
+        given-names: "Zerrin"
+        orcid: "https://orcid.org/0001-9490-6425"
+      - family-names: "Dagli"
+        given-names: "Daghan"
+        orcid: "https://orcid.org/0009-0003-2492-8313"
+    repository-code: "https://github.com/pCwOrM/fractal-neural-synthesis"
+    doi: "10.5281/zenodo.22774934"
+    url: "https://werr.io"
+  - type: software
+    title: "WERRobotics — Constant-Storage (O(1) / 24-Byte) System-1 Edge AI Robotics Kernel (WerrCoreEdge.h v0.5.1)"
+    authors:
+      - family-names: "Dagli"
+        given-names: "Volkan"
+        orcid: "https://orcid.org/0009-0000-1587-8703"
+      - family-names: "Dagli"
+        given-names: "Zerrin"
+        orcid: "https://orcid.org/0001-9490-6425"
+      - family-names: "Dagli"
+        given-names: "Daghan"
+        orcid: "https://orcid.org/0009-0003-2492-8313"
+      - family-names: "Metin"
+        given-names: "Prenses"
+    repository-code: "https://github.com/pCwOrM/WERRobotics"
+    doi: "10.5281/zenodo.22939253"
+    url: "https://pcworm.github.io/WERRobotics/"

@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WERR Studio — Akıllı Sensör & Motor Refleks Programı</title>
+  <meta name="description" content="Sensör ve motor adını girin; WERR System-1 çekirdeği donanımı görsel çalışma masasında algılasın, güç/BOM denetimi yapsın ve Arduino, ESP32, STM32, Raspberry Pi, Pico veya MQTT kodu üretsin." />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- CLEAN DESKTOP-APP TOPBAR -->
+  <header class="appbar">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">⚡</div>
+      <div class="brand-text">
+        <div class="brand-name">WERR Studio <span class="badge-ver">v0.5.1</span></div>
+        <div class="brand-sub">Görsel Sensör · Motor · System-1 Refleks Programı</div>
+      </div>
+    </div>
+
+    <!-- 3 SIMPLE MAIN PROGRAM MODES -->
+    <nav class="mode-switch" aria-label="Program Görünümleri">
+      <button class="mode-btn active" data-view="workbench">🎛️ Çalışma Masası</button>
+      <button class="mode-btn" data-view="audit">🔋 BOM & Güvenlik <span id="auditBadgeCount" class="pill-count">5/5</span></button>
+      <button class="mode-btn" data-view="code">💻 Kod & Kart</button>
+    </nav>
+
+    <!-- SIMPLE RIGHT ACTIONS -->
+    <div class="appbar-actions">
+      <select id="platformSelect" class="ctrl-select" title="Hedef Kart / Platform"></select>
+      <select id="templateSelect" class="ctrl-select" title="Hazır Proje Şablonu"></select>
+      <button id="btnToggleSim" class="action-btn action-live">⏸ Canlı</button>
+    </div>
+  </header>
+
+  <!-- ====================================================================== -->
+  <!-- VIEW 1: VISUAL HARDWARE WORKBENCH (CALM 2-PANE DESKTOP PROGRAM)        -->
+  <!-- ====================================================================== -->
+  <main id="view-workbench" class="view active">
+    <div class="studio-layout">
+      <!-- LEFT SIDEBAR: ADD & CONTROL PARTS -->
+      <aside class="sidebar">
+        <!-- Smart Component Finder -->
+        <div class="card add-card">
+          <div class="card-title">Parça Ekle (Sensör veya Motor)</div>
+          <div class="search-row">
+            <input
+              id="componentInput"
+              type="text"
+              class="input-lg"
+              placeholder="Ad yazın: HC-SR04, MQ-2, SG90, su pompası..."
+              autocomplete="off"
+            />
+            <button id="btnAddComponent" class="action-btn action-primary">Ekle</button>
+          </div>
+
+          <div id="detectPreview" class="detect-preview hidden"></div>
+
+          <!-- Clean Categorized Visual Quick Picker -->
+          <div class="picker-tabs">
+            <button class="picker-tab active" data-pick-cat="sensor">📡 Sensörler</button>
+            <button class="picker-tab" data-pick-cat="actuator">⚙️ Motor & Aktüatör</button>
+            <button id="btnI2cScan" class="picker-tab i2c-tab">🔍 I2C Tara</button>
+          </div>
+          <div id="quickPickerGrid" class="quick-grid"></div>
+        </div>
+
+        <!-- Active Sensor Sliders -->
+        <div class="card sliders-card">
+          <div class="card-head-row">
+            <span class="card-title">Canlı Sensör Değerleri</span>
+            <span id="sensorCountBadge" class="soft-badge">0 sensör</span>
+          </div>
+          <div id="sensorList" class="stack-list"></div>
+        </div>
+
+        <!-- Active Actuators Summary -->
+        <div class="card actuators-card">
+          <div class="card-head-row">
+            <span class="card-title">Bağlı Motor & Aktüatörler</span>
+            <span id="actuatorCountBadge" class="soft-badge">0 çıkış</span>
+          </div>
+          <div id="actuatorList" class="stack-list"></div>
+        </div>
+      </aside>
+
+      <!-- RIGHT MAIN STAGE: INTERACTIVE VISUAL WORKBENCH -->
+      <section class="stage">
+        <!-- Scenario Quick-Test Strip -->
+        <div class="stage-toolbar">
+          <div class="stage-title-group">
+            <h1 id="stageBoardTitle">Arduino Uno · Görsel Devre & Refleks Sahnesi</h1>
+            <span id="metricLatency" class="mono-pill">⚡ 0.05 ms · 24B Tohum · 0 B Heap</span>
+          </div>
+          <div class="scenario-btns">
+            <button id="btnPresetSafe" class="scen-btn scen-safe">🟢 Güvenli</button>
+            <button id="btnPresetWarn" class="scen-btn scen-warn">🟡 Uyarı</button>
+            <button id="btnPresetCrit" class="scen-btn scen-crit">🔴 Acil Test</button>
+            <button id="btnAutoSweep" class="scen-btn scen-wave">🌊 Otomatik Dalga</button>
+          </div>
+        </div>
+
+        <!-- HERO VISUAL WORKBENCH CANVAS -->
+        <div class="workbench-frame">
+          <canvas id="workbenchCanvas" class="workbench-canvas"></canvas>
+        </div>
+
+        <!-- 3 CLEAN, READABLE DECISION SUMMARY CARDS -->
+        <div class="summary-strip">
+          <div class="summary-card">
+            <div class="sum-label">Güvenlik Kapısı (NOUL)</div>
+            <div id="noulState" class="status-pill safe">GÜVENLİ</div>
+            <div class="progress-bar">
+              <div id="noulBar" class="progress-fill" style="width: 18%"></div>
+              <div id="noulThreshMarker" class="progress-marker" style="left: 50%"></div>
+            </div>
+            <div class="sum-meta">
+              <span>Refleks Olasılığı: <strong id="noulProbVal">%18</strong></span>
+              <span>Eşik: <strong id="emaThreshVal">0.50</strong></span>
+            </div>
+          </div>
+
+          <div class="summary-card">
+            <div class="sum-label">WERR Karar Modu (CHOICE)</div>
+            <div id="choiceHeadline" class="choice-title">İLERİ / NORMAL</div>
+            <div id="tierBars" class="mini-tiers"></div>
+            <div class="sum-meta">
+              <span id="bifurcationBadge">4-Tier Softmax</span>
+              <span>Güven: <strong id="choiceConfVal">%68</strong></span>
+            </div>
+          </div>
+
+          <div class="summary-card">
+            <div class="sum-label">Şiddet & PWM Çıkışı (SCORE)</div>
+            <div class="score-row">
+              <span id="scoreVal" class="score-num">%24</span>
+              <div class="score-details">
+                <div>Hazard: <strong id="hazardVal">0.72 / 3.0</strong></div>
+                <div id="z9Badge" class="z9-pill">ℤ/9ℤ · Unit</div>
+              </div>
+            </div>
+            <div class="sum-meta">
+              <span>Baskın Kuadrant: <strong id="domQuadVal">Q1</strong></span>
+              <span>Black Ratio: <strong id="blackRatioVal">0.42</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- SIMPLE NATURAL LANGUAGE RULE BAR -->
+        <div class="policy-card">
+          <div class="policy-label">🎯 Cihaz ne yapsın? (Türkçe yazın, WERR çekirdeğine otomatik derlensin)</div>
+          <div class="policy-row">
+            <input
+              id="policyInput"
+              type="text"
+              class="input-lg"
+              placeholder="Örn: Engel 20 cm altına inerse acil dur ve geri kaç, gaz artarsa röleyi kes..."
+            />
+            <button id="btnCompilePolicy" class="action-btn action-purple">⚡ WERR'e Uygula</button>
+          </div>
+          <div id="policyStatus" class="policy-note">Hazır · WERR System-1 çekirdeği aktif.</div>
+        </div>
+
+        <!-- COLLAPSIBLE ADVANCED TECHNICAL DRAWER (FRACTAL RADAR + OSCILLOSCOPE + 24B SEED) -->
+        <details id="advancedDrawer" class="advanced-drawer">
+          <summary class="drawer-summary">
+            <span>🔬 Gelişmiş WERR Çekirdek Analizi (Mandelbrot ∂ℳ Radar · Osiloskop · 24-Bayt Tohum)</span>
+            <span class="drawer-hint">Aç / Kapat</span>
+          </summary>
+          <div class="drawer-body">
+            <div class="viz-pair">
+              <div class="viz-box">
+                <div class="viz-top">
+                  <span>🌀 Mandelbrot ∂ℳ Tripod Radarı</span>
+                  <span id="coordReadout" class="mono-xs">cx=-0.7445, cy=0.1250</span>
+                </div>
+                <canvas id="fractalCanvas" class="viz-canvas"></canvas>
+              </div>
+              <div class="viz-box">
+                <div class="viz-top">
+                  <span>📈 Canlı Refleks Osiloskobu</span>
+                  <span id="riskReadout" class="mono-xs">net_risk=-0.42</span>
+                </div>
+                <canvas id="oscCanvas" class="viz-canvas"></canvas>
+              </div>
+            </div>
+
+            <div class="seed-grid">
+              <label class="field">
+                <span>Canonical Seed (Tohum)</span>
+                <select id="seedSelect" class="ctrl-select"></select>
+              </label>
+              <label class="field">
+                <span>WerrConfig Profili</span>
+                <select id="profileSelect" class="ctrl-select"></select>
+              </label>
+              <label class="field">
+                <span>Temel Eşik: <strong id="threshSliderLabel">0.50</strong></span>
+                <input id="threshSlider" type="range" min="0.25" max="0.75" step="0.01" value="0.50" />
+              </label>
+              <div class="field ema-row">
+                <label class="check-label">
+                  <input type="checkbox" id="chkEma" checked />
+                  <span>Homeostatic EMA</span>
+                </label>
+                <button id="btnResetEma" class="action-btn action-ghost">Sıfırla</button>
+              </div>
+            </div>
+
+            <div class="hex-strip">
+              <div>
+                <div class="hex-title">24-Bayt Deterministik Tohum (3 × Float64: cx, cy, zoom)</div>
+                <code id="seedHexDump" class="hex-code"></code>
+              </div>
+              <button id="btnCopyHex" class="action-btn action-ghost">Hex Kopyala</button>
+            </div>
+          </div>
+        </details>
+      </section>
+    </div>
+  </main>
+
+  <!-- ====================================================================== -->
+  <!-- VIEW 2: OMNINVENT-STYLE BOM, POWER BUDGET & VERIFICATION GATES         -->
+  <!-- ====================================================================== -->
+  <main id="view-audit" class="view">
+    <div class="page-container">
+      <div class="page-head">
+        <div>
+          <h1>🔋 BOM, Güç Bütçesi & Mühendislik Doğrulama</h1>
+          <p class="page-sub">Eklediğiniz tüm sensör ve motorlar için otomatik malzeme listesi, akım/brownout analizi ve 5 aşamalı donanım güvenlik denetimi.</p>
+        </div>
+        <button id="btnDownloadReport" class="action-btn action-primary">⬇ Mühendislik Raporu İndir (.md)</button>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Tahmini Toplam Maliyet</div>
+          <div id="kpiCost" class="kpi-value cyan">$0.0</div>
+          <div id="kpiCostTry" class="kpi-sub">~0 TL</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Sistem Pik Akımı</div>
+          <div id="kpiPeakMa" class="kpi-value amber">0 mA</div>
+          <div id="kpiTypMa" class="kpi-sub">Tipik: 0 mA</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Kart Regülatör Yükü</div>
+          <div id="kpiRegLoad" class="kpi-value green">%0</div>
+          <div id="kpiRegLimit" class="kpi-sub">Limit: 400 mA</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">2200 mAh Pil Ömrü</div>
+          <div id="kpiBattery" class="kpi-value purple">~0 saat</div>
+          <div class="kpi-sub">Tipik yük tahmini</div>
+        </div>
+      </div>
+
+      <div class="audit-two-col">
+        <!-- 5 Verification Gates -->
+        <div class="card">
+          <div class="card-title">✅ 5 Aşamalı Donanım Doğrulama Kapıları</div>
+          <div id="gatesList" class="gates-list"></div>
+        </div>
+
+        <!-- BOM Table -->
+        <div class="card">
+          <div class="card-title">📦 Otomatik Malzeme Listesi (BOM)</div>
+          <div class="table-scroll">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th>Parça</th>
+                  <th>Rol</th>
+                  <th>Pin / Hat</th>
+                  <th>Voltaj</th>
+                  <th>Pik Akım</th>
+                  <th>Fiyat</th>
+                </tr>
+              </thead>
+              <tbody id="bomTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ====================================================================== -->
+  <!-- VIEW 3: CODE GENERATOR, PINOUT & WEB SERIAL HARDWARE CONNECTION        -->
+  <!-- ====================================================================== -->
+  <main id="view-code" class="view">
+    <div class="page-container">
+      <div class="page-head">
+        <div>
+          <h1 id="codeFilename">werr_arduino_reflex.ino</h1>
+          <p id="codeLang" class="page-sub">C++11 (Arduino + WerrCoreEdge.h)</p>
+        </div>
+        <div class="btn-group">
+          <button id="btnCopyCode" class="action-btn action-ghost">📋 Kodu Kopyala</button>
+          <button id="btnDownloadCode" class="action-btn action-primary">⬇ Kodu İndir</button>
+          <a id="btnDownloadHeader" href="lib/WerrCoreEdge.h" download="WerrCoreEdge.h" class="action-btn action-purple">⬇ WerrCoreEdge.h İndir</a>
+          <button id="btnSerial" class="action-btn action-ghost">🔌 Web Serial Bağlan</button>
+        </div>
+      </div>
+
+      <div class="code-two-col">
+        <div class="card code-card">
+          <pre id="codeOutput" class="code-pre"></pre>
+        </div>
+
+        <div class="code-side">
+          <div class="card">
+            <div class="card-head-row">
+              <span class="card-title">📌 Kablo & Pin Bağlantı Şeması</span>
+              <span id="pinPlatformName" class="soft-badge">Arduino Uno</span>
+            </div>
+            <div class="table-scroll">
+              <table class="clean-table">
+                <thead>
+                  <tr>
+                    <th>Parça</th>
+                    <th>Protokol</th>
+                    <th>Pin / Adres</th>
+                    <th>WERR Kanalı</th>
+                  </tr>
+                </thead>
+                <tbody id="pinTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card console-card">
+            <div class="card-head-row">
+              <span class="card-title">🧾 Canlı Karar & Serial Günlüğü</span>
+              <div class="btn-group">
+                <span id="serialStatusPill" class="soft-badge">Simülasyon</span>
+                <button id="btnClearLog" class="action-btn action-xs">Temizle</button>
+              </div>
+            </div>
+            <div id="decisionLog" class="console-log"></div>
+            <div class="search-row">
+              <input
+                id="serialInput"
+                type="text"
+                class="input-lg"
+                placeholder="Test verisi gönder: HC-SR04=14,MQ-2=640"
+              />
+              <button id="btnSendSerial" class="action-btn action-ghost">Gönder</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- I2C MODAL -->
+  <div id="i2cModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="card-head-row">
+        <span class="card-title">🔍 I2C Bus Sensör Tarayıcı</span>
+        <button id="btnCloseI2cModal" class="action-btn action-xs">✕ Kapat</button>
+      </div>
+      <p id="i2cModalDesc" class="modal-desc"></p>
+      <div id="i2cModalList" class="i2c-list"></div>
+    </div>
+  </div>
+
+  <!-- ATTRIBUTION FOOTER -->
+  <footer class="app-footer">
+    <span>
+      Bu uygulama, <strong>Volkan Dağlı (<a href="https://github.com/pCwOrM" target="_blank" rel="noopener">@pCwOrM</a>)</strong> ve
+      <strong>ITouch Systems Araştırma Grubu</strong>'nun WERR / Fractal Neural Synthesis mimarisine dayanmaktadır
+      (<a href="https://doi.org/10.5281/zenodo.22774934" target="_blank" rel="noopener">DOI: 10.5281/zenodo.22774934</a> ·
+      <a href="https://github.com/pCwOrM/WERRobotics" target="_blank" rel="noopener">WERRobotics BSL-1.1</a>).
+    </span>
+  </footer>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
