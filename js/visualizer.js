@@ -1,7 +1,7 @@
 /**
  * visualizer.js
  * High-DPI HTML5 Canvas renderers for:
- * 1. Mandelbrot ∂M 3-Point Tripod Fractal Reflex Radar
+ * 1. Complex Quadratic Boundary (∂M) 3-Point Tripod Reflex Radar
  * 2. Real-Time WERR Reflex Oscilloscope (noul_prob, hazard_score, EMA threshold)
  */
 
@@ -81,7 +81,7 @@ export class FractalRadarRenderer {
     ctx.save();
     ctx.scale(dpr, dpr);
 
-    // 1. Render Mandelbrot patch centered at seed
+    // 1. Render Complex Quadratic Boundary (∂M) polynomial escape patch centered at seed
     this._renderFractalBackdrop(seed.cx, seed.cy, seed.zoom, cfg.max_iter);
     ctx.imageSmoothingEnabled = true;
     ctx.drawImage(this.offscreen, 0, 0, w, h);
