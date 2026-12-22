@@ -895,7 +895,7 @@ export function computeActuatorCommands(actuators, metrics, choice, projection) 
         const cut = triggered || tier === 3;
         return {
           ...act,
-          stateLabel: cut ? 'KESİCİ AKTİF (AÇIK)' : 'NORMAL İLETİM (KAPALI)',
+          stateLabel: cut ? 'KESİCİ AKTİF (AÇIK)' : 'NORMAL İLETİM (RÖLE BEKLEMEDE)',
           badge: cut ? 'danger' : 'safe',
           isOpen: cut,
           detail: `noul=${triggered ? 'TRUE' : 'FALSE'} · P=${(metrics.noul_prob * 100).toFixed(0)}%`
